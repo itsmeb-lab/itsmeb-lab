@@ -110,4 +110,4 @@ A “success” message earns its name only when the system has evidence for the
 
 ---
 
-*Editorial note: This is a general technical education article, not an account of a verified Wilke Services customer result. All examples are synthetic. No promotional or tracking link is included in the article until publication rules, ownership, and attribution review are complete.*
+*Editorial note: This is a general technical education article, not an account of a verified Wilke Services customer result. All examples are synthetic. The article contains no promotional or tracking links.*
