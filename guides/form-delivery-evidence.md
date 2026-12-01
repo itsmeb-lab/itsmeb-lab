@@ -22,17 +22,23 @@ A successful HTTP response is only one layer. On the web, `Response.ok` means th
 
 Notice how each checkpoint needs a different piece of evidence. That keeps an investigation from ending prematurely at “the page works.”
 
-## A 15-minute acceptance test
+## A short acceptance test (allow more time for asynchronous delivery)
 
-Use a staging environment or an explicitly authorized test path. Enter *synthetic* information—for example, a fake test name and a clearly marked internal testing address—not a real prospect’s personal information.
+Use a staging environment or an explicitly authorized test path. Enter *synthetic* information—for example, a fake test name and a test inbox that your organization controls—not a real prospect’s personal information or an arbitrary address that might belong to someone else. Disable or isolate real downstream notifications unless the test explicitly authorizes them.
 
 1. **Record the attempt.** Note the test time, environment, form version, and a unique, non-sensitive test marker such as `TEST-QUOTE-001`. Do not put access tokens, phone numbers, or private customer details in logs.
-2. **Observe the browser result.** Capture the network status and response body. Check whether the UI’s success message matches the documented API contract. Do not assume that a `200` means the application accepted the request.
+2. **Observe the browser result.** Record the HTTP status and only the non-sensitive response fields needed for the check; redact before retaining or sharing evidence. Check whether the UI’s success message matches the documented API contract. Do not assume that a `200` means the application accepted the request.
 3. **Find the stored record.** With authorized access, look up the test marker and compare the required fields. If the application queues a write, allow for the documented processing window and note when the durable record appears.
 4. **Trace the next handoff.** Identify the queue job, webhook delivery ID, or notification event. A “sent” event, a mail-server acceptance, and a human response are three different milestones.
 5. **Prove the owner can act.** Have the authorized recipient find the test item in their normal workflow. Confirm its assignment or acknowledgement, then label or remove the synthetic item through the normal cleanup process.
 
 Stop and record the **first missing handoff**. That is a useful bug report: “Browser returned success at 10:03; no durable `TEST-QUOTE-001` record found after the expected two-minute window.” It is much stronger than “leads sometimes disappear.”
+
+## If the browser loses the response
+
+A timeout, network error or unreadable response leaves the outcome **unknown**: the server might already have saved the request. Before repeating a submission, look for its non-sensitive test marker or use the API's documented status lookup. Only retry a write when the API provides a safe retry contract; if it supports idempotency, reuse the original key for the same logical operation and respect the provider's retention window. A new key may create a second operation. Do not use personal data as the key. [MDN's Fetch guidance](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch) explains response and network errors; [Stripe's idempotency documentation](https://docs.stripe.com/api/idempotent_requests) is a provider-specific example, not a universal guarantee.
+
+For a staging test, simulate a lost response after the record is saved. Verify that the subsequent status lookup or documented safe retry results in exactly one durable record and no duplicate handoff. If you cannot establish the outcome, leave it unknown rather than claiming failure or success.
 
 ## One small contract check
 
@@ -75,10 +81,10 @@ A robust receiver should be able to answer:
 - Did the event come from the expected sender and pass signature verification?
 - What stable event or delivery ID identifies it?
 - Was the event durably queued or processed, not merely acknowledged?
-- If the sender retries, does the workflow avoid duplicate work?
+- If the sender retries or an authorized operator redelivers an event, does the workflow avoid duplicate work even when two copies arrive concurrently? Mark work complete only after the intended durable effect succeeds; a failed attempt must remain recoverable.
 - Where does a failed event go for authorized review?
 
-Email needs equally precise language. In [Resend’s event definitions](https://resend.com/docs/webhooks/event-types), `email.sent` records that the API request was successful and a delivery attempt was made; `email.delivered` means the recipient’s mail server accepted the message. Neither event alone establishes that a person read it, responded, or became a customer.
+Email needs equally precise language. In [Resend’s event definitions](https://resend.com/docs/webhooks/event-types), `email.sent` records that the API accepted the request and Resend will attempt delivery; `email.delivered` means the recipient’s mail server accepted the message. Neither event alone establishes that a person read it, responded, or became a customer.
 
 This distinction matters when reviewing dashboards. A count of transactional messages delivered is **not** a count of qualified visitors, sales conversations, or revenue.
 
@@ -89,6 +95,10 @@ A short evidence request is often enough to focus the fix:
 > “Please show one authorized synthetic submission from browser response through durable record, downstream notification, and the operator’s normal inbox. Include the non-sensitive correlation ID and timestamp at each step, plus the behavior when the downstream service is temporarily unavailable. Which checkpoint can we independently verify?”
 
 For a small business, the desired result is simple: nobody should have to guess whether a request arrived. For a developer, the result is a reproducible contract with observable failure points and a responsible owner.
+
+## A reusable evidence record
+
+For each of the five checkpoints, retain the test marker, environment, UTC timestamp, non-sensitive reference, expected result, observed result, and status (verified / failed / unknown). Record the first missing checkpoint and the responsible role. Keep the record in an authorized internal location; a public bug report should contain only a redacted synthetic reproduction. No purchase or specific monitoring platform is required.
 
 ## Before you declare it fixed
 
