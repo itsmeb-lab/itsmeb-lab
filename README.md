@@ -34,6 +34,12 @@ A small recovery system demonstrating start-when-absent behavior, duplicate-star
 
 > These are public capability demonstrations, not claims of paid-client production results.
 
+## Educational guides
+
+### [When a Form Says “Sent”: How to Prove the Work Actually Arrived](guides/form-delivery-evidence.md)
+
+A free, source-linked checklist for tracing a form or webhook from its browser response through storage, downstream delivery, and the operator's normal workflow. Includes safe staging checks for lost responses and duplicate deliveries; all examples are hypothetical.
+
 ## How I work
 
 - **Start with the smallest useful end-to-end outcome.**
