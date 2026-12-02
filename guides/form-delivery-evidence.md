@@ -53,7 +53,7 @@ async function submitAndVerify(endpoint, payload) {
   });
 
   if (!response.ok) {
-    throw new Error(`Transport failed: HTTP ${response.status}`);
+    throw new Error(`Non-success HTTP response: ${response.status}`);
   }
 
   const body = await response.json();
@@ -70,7 +70,7 @@ async function submitAndVerify(endpoint, payload) {
 }
 ```
 
-The field names above are an **illustrative application contract**, not a universal web standard. A malformed JSON response will reject during parsing. A returned ID still needs a separate authorized persistence check. If the API instead uses `202 Accepted` and asynchronous processing, validate the documented job status or follow-up event; do not treat the initial acknowledgement as completion.
+The field names above are an **illustrative application contract**, not a universal web standard. A malformed JSON response will reject during parsing. A returned ID still needs a separate authorized persistence check. A received non-2xx response is an HTTP-level result, not the same as a network rejection. Neither tells you by itself whether a write already occurred. If the API uses `202 Accepted` and asynchronous processing, validate the documented job status or follow-up event; the initial acknowledgement is not completion ([RFC 9110, section 15.3.3](https://www.rfc-editor.org/rfc/rfc9110.html#name-202-accepted)). This example checks only the stated JSON contract, not job completion, and is not a retry policy.
 
 ## Webhooks and email have their own failure boundaries
 
@@ -99,6 +99,26 @@ For a small business, the desired result is simple: nobody should have to guess 
 ## A reusable evidence record
 
 For each of the five checkpoints, retain the test marker, environment, UTC timestamp, non-sensitive reference, expected result, observed result, and status (verified / failed / unknown). Record the first missing checkpoint and the responsible role. Keep the record in an authorized internal location; a public bug report should contain only a redacted synthetic reproduction. No purchase or specific monitoring platform is required.
+
+### Copyable checkpoint worksheet
+
+Copy this blank table into your own authorized internal notes. Start each checkpoint as **unknown**; change it to verified or failed only with evidence for that specific checkpoint. A failed or unknown earlier checkpoint does not authorize a duplicate submission.
+
+**Test marker:** ______ · **Environment / form version:** ______ · **Expected processing window:** ______
+
+| Checkpoint | Expected evidence | Observed result / non-sensitive reference | UTC time | Status |
+| --- | --- | --- | --- | --- |
+| Transport | HTTP response or network error | | | unknown |
+| Contract | Documented acceptance fields or job reference | | | unknown |
+| Persistence | Matching durable record | | | unknown |
+| Handoff | Durable consumer effect and replay check | | | unknown |
+| Ownership | Authorized operator can locate and act | | | unknown |
+
+**First missing checkpoint:** ______ · **Responsible role:** ______
+
+**Next permitted check / outcome:** ______ · **Synthetic-item cleanup:** ______
+
+Keep ordinary success and simulated failure attempts in separate copies. Do not paste full request bodies, private contact information, credentials or signed webhook payloads into this worksheet. A completed worksheet is test evidence, not evidence of a genuine inquiry or sale.
 
 ## Before you declare it fixed
 
