@@ -15,7 +15,7 @@ This is a **hypothetical example**, not a customer case study. The good news: yo
 | 1. Transport | The HTTP request received a response; a 2xx status indicates HTTP-level success | That the submitted data was accepted under the application’s contract |
 | 2. Contract | The response has the expected schema, business status, and a stable reference ID | That the record survived a later database failure |
 | 3. Persistence | An authorized read finds the durable record with the expected fields | That downstream jobs or notifications ran |
-| 4. Handoff | A queue consumer or receiving system acknowledged the event, and a retried event does not create a duplicate | That a human saw or acted on it |
+| 4. Handoff | The intended durable downstream effect exists (for example, an assigned inbox item), and a safely simulated replay does not create a duplicate | That a human saw or acted on it |
 | 5. Ownership | The right operator can find, assign, and resolve the item | That a sale occurred |
 
 A successful HTTP response is only one layer. On the web, `Response.ok` means the response status was in the **200–299** range—not that a quote request reached an inbox or was booked. [MDN documents this behavior](https://developer.mozilla.org/en-US/docs/Web/API/Response/ok).
