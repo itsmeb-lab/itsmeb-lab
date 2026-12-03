@@ -15,7 +15,7 @@ This is a **hypothetical example**, not a customer case study. The good news: yo
 | 1. Transport | The HTTP request received a response; a 2xx status indicates HTTP-level success | That the submitted data was accepted under the application’s contract |
 | 2. Contract | The response has the expected schema, business status, and a stable reference ID | That the record survived a later database failure |
 | 3. Persistence | An authorized read finds the durable record with the expected fields | That downstream jobs or notifications ran |
-| 4. Handoff | A queue consumer or receiving system acknowledged the event, and a retried event does not create a duplicate | That a human saw or acted on it |
+| 4. Handoff | The intended durable downstream effect exists (for example, an assigned inbox item), and a safely simulated replay does not create a duplicate | That a human saw or acted on it |
 | 5. Ownership | The right operator can find, assign, and resolve the item | That a sale occurred |
 
 A successful HTTP response is only one layer. On the web, `Response.ok` means the response status was in the **200–299** range—not that a quote request reached an inbox or was booked. [MDN documents this behavior](https://developer.mozilla.org/en-US/docs/Web/API/Response/ok).
@@ -29,7 +29,7 @@ Use a staging environment or an explicitly authorized test path. Enter *syntheti
 1. **Record the attempt.** Note the test time, environment, form version, and a unique, non-sensitive test marker such as `TEST-QUOTE-001`. Do not put access tokens, phone numbers, or private customer details in logs.
 2. **Observe the browser result.** Record the HTTP status and only the non-sensitive response fields needed for the check; redact before retaining or sharing evidence. Check whether the UI’s success message matches the documented API contract. Do not assume that a `200` means the application accepted the request.
 3. **Find the stored record.** With authorized access, look up the test marker and compare the required fields. If the application queues a write, allow for the documented processing window and note when the durable record appears.
-4. **Trace the next handoff.** Identify the queue job, webhook delivery ID, or notification event. A “sent” event, a mail-server acceptance, and a human response are three different milestones.
+4. **Trace the next handoff.** Identify the queue job, webhook delivery ID, or notification event. After the documented processing window, use an authorized read to match the test marker to the intended downstream record or action; an acknowledgement or queued job alone is not proof of that effect. In isolated staging, simulate a permitted repeat of the same event and verify that the intended effect occurs exactly once. If you cannot inspect the effect or safely test the repeat, record that part as unknown. A “sent” event, a mail-server acceptance, and a human response are three different milestones.
 5. **Prove the owner can act.** Have the authorized recipient find the test item in their normal workflow. Confirm its assignment or acknowledgement, then label or remove the synthetic item through the normal cleanup process.
 
 Stop and record the **first missing handoff**. That is a useful bug report: “Browser returned success at 10:03; no durable `TEST-QUOTE-001` record found after the expected two-minute window.” It is much stronger than “leads sometimes disappear.”
@@ -53,7 +53,7 @@ async function submitAndVerify(endpoint, payload) {
   });
 
   if (!response.ok) {
-    throw new Error(`Transport failed: HTTP ${response.status}`);
+    throw new Error(`Non-success HTTP response: ${response.status}`);
   }
 
   const body = await response.json();
@@ -70,7 +70,7 @@ async function submitAndVerify(endpoint, payload) {
 }
 ```
 
-The field names above are an **illustrative application contract**, not a universal web standard. A malformed JSON response will reject during parsing. A returned ID still needs a separate authorized persistence check. If the API instead uses `202 Accepted` and asynchronous processing, validate the documented job status or follow-up event; do not treat the initial acknowledgement as completion.
+The field names above are an **illustrative application contract**, not a universal web standard. A malformed JSON response will reject during parsing. A returned ID still needs a separate authorized persistence check. A received non-2xx response is an HTTP-level result, not the same as a network rejection. Neither tells you by itself whether a write already occurred. If the API uses `202 Accepted` and asynchronous processing, validate the documented job status or follow-up event; the initial acknowledgement is not completion ([RFC 9110, section 15.3.3](https://www.rfc-editor.org/rfc/rfc9110.html#name-202-accepted)). This example checks only the stated JSON contract, not job completion, and is not a retry policy.
 
 ## Webhooks and email have their own failure boundaries
 
@@ -99,6 +99,26 @@ For a small business, the desired result is simple: nobody should have to guess 
 ## A reusable evidence record
 
 For each of the five checkpoints, retain the test marker, environment, UTC timestamp, non-sensitive reference, expected result, observed result, and status (verified / failed / unknown). Record the first missing checkpoint and the responsible role. Keep the record in an authorized internal location; a public bug report should contain only a redacted synthetic reproduction. No purchase or specific monitoring platform is required.
+
+### Copyable checkpoint worksheet
+
+Copy this blank table into your own authorized internal notes. Start each checkpoint as **unknown**; change it to verified or failed only with evidence for that specific checkpoint. A failed or unknown earlier checkpoint does not authorize a duplicate submission.
+
+**Test marker:** ______ · **Environment / form version:** ______ · **Expected processing window:** ______
+
+| Checkpoint | Expected evidence | Observed result / non-sensitive reference | UTC time | Status |
+| --- | --- | --- | --- | --- |
+| Transport | HTTP response or network error | | | unknown |
+| Contract | Documented acceptance fields or job reference | | | unknown |
+| Persistence | Matching durable record | | | unknown |
+| Handoff | Durable consumer effect and replay check | | | unknown |
+| Ownership | Authorized operator can locate and act | | | unknown |
+
+**First missing checkpoint:** ______ · **Responsible role:** ______
+
+**Next permitted check / outcome:** ______ · **Synthetic-item cleanup:** ______
+
+Keep ordinary success and simulated failure attempts in separate copies. Do not paste full request bodies, private contact information, credentials or signed webhook payloads into this worksheet. A completed worksheet is test evidence, not evidence of a genuine inquiry or sale.
 
 ## Before you declare it fixed
 
